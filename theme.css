@@ -3731,23 +3731,19 @@ html[data-view="device"] .sheet-footer {
 
 /* —— 主 App ·「首启隐私页」（appPrivacyPage，appScreen='privacy'，2026-11-27 需求）——
    骨架在 styles.css 的 .pv-* 一组。按用户给的设计图（参考页是 Lovekey 的首启隐私页，品牌口径
-   换成 LoveCo）1:1 复刻：整页深蓝紫 #586FF9（按图取样）+ 顶部两行巨大的「love co」水印（白字 6%
-   透明、118px / 0.86 行高，两行左右错开、裁在屏幕外，压在状态栏以下所有内容之下）+ 黄色笑脸球
-   压在白色键盘键上的内联 SVG 插画（102×94，照参考图的 3D 小图标）+ 26px 白字标题
-   「欢迎来到 LoveCo」+ 13px / 1.25 的说明（协议名加粗下划线，可点进协议正文整页）+ 正文下 130px
-   一颗纯黑胶囊「同意并进入」（52px 高 / 26px 圆角 / 16px 白字）+ 其下 25px 一行 14px 白字
-   「不同意」；主内容只占屏高约四分之三，下方留大片纯底色（照参考图，不排别的元素）。
+   换成 LoveCo）：整页深蓝紫 #586FF9（按图取样）+ 26px 白字标题「欢迎来到 LoveCo」+
+   12.5px / 1.3 的说明（协议名加粗下划线，可点进协议正文整页）+ 正文下 130px 一颗纯黑胶囊
+   「同意并进入」（52px 高 / 26px 圆角 / 16px 白字）+ 其下 25px 一行 14px 白字「不同意」；
+   下方留大片纯底色（不排别的元素）。**2026-11-27 同日后续需求：去掉顶部的插画与背景
+   「love co」水印** —— 只留底色与文字按钮；原来插画占的那一段高度改留成上内边距
+   （正文区 252px），标题 / 说明 / 按钮 / 「不同意」全部保持原位。
    配色写死、不跟随 .dark（同消息页 / 购买页那种「按图定色」的整页）。 */
 .app-phone.guide-privacy { background: #586FF9; }
 .app-phone.guide-privacy > .statusbar { background: #586FF9; color: #fff; }
 .app-phone.guide-privacy .app-main { width: 100%; padding: 0; }
 .pv-page { background: #586FF9; color: #fff; }
-.pv-watermark { color: rgba(255, 255, 255, 0.06); font-size: 118px; font-weight: 800; line-height: 0.86; letter-spacing: -0.01em; }
-.pv-watermark span:first-child { top: 22px; left: -36px; }
-.pv-watermark span:last-child { top: 112px; left: 92px; }
-.pv-main { padding: 133px 33px 40px; }
-.pv-art { width: 118px; height: 109px; margin: -7px 0 0 -7px; filter: drop-shadow(0 9px 16px rgba(25, 35, 140, 0.2)); }
-.pv-title { margin-top: 17px; font-size: 26px; line-height: 1.28; font-weight: 700; letter-spacing: 0.2px; }
+.pv-main { padding: 252px 33px 40px; }
+.pv-title { margin-top: 0; font-size: 26px; line-height: 1.28; font-weight: 700; letter-spacing: 0.2px; }
 .pv-body { margin-top: 12px; font-size: 12.5px; line-height: 1.3; color: rgba(255, 255, 255, 0.78); }
 .pv-link { color: #fff; font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .pv-actions { margin-top: 130px; }
