@@ -3731,9 +3731,10 @@ html[data-view="device"] .sheet-footer {
 
 /* —— 主 App ·「首启隐私页」（appPrivacyPage，appScreen='privacy'，2026-11-27 需求）——
    骨架在 styles.css 的 .pv-* 一组。按用户给的设计图（参考页是 Lovekey 的首启隐私页，品牌口径
-   换成 LoveCo）：整页深蓝紫 #586FF9（按图取样）+ 26px 白字标题「欢迎来到 LoveCo」+
-   12.5px / 1.3 的说明（协议名加粗下划线，可点进协议正文整页）+ 正文下 130px 一颗纯黑胶囊
-   「同意并进入」（52px 高 / 26px 圆角 / 16px 白字）+ 其下 25px 一行 14px 白字「不同意」；
+   换成 LoveCo）：整页深蓝紫 #586FF9（按图取样）+ 26px 白字标题「欢迎使用 LoveCo」+
+   12.5px / 1.3 的说明（协议名加粗下划线，可点进协议正文整页；**2026-11-27 后续需求：正文
+   已改写为与参考图不相似的版本**）+ 正文下 130px 一颗纯黑胶囊「同意并进入」（52px 高 /
+   26px 圆角 / 16px 白字，**同日需求加了一缩一放的跳动动效**）+ 其下 25px 一行 14px 白字「不同意」；
    下方留大片纯底色（不排别的元素）。**2026-11-27 同日后续需求：去掉顶部的插画与背景
    「love co」水印** —— 只留底色与文字按钮；原来插画占的那一段高度改留成上内边距
    （正文区 252px），标题 / 说明 / 按钮 / 「不同意」全部保持原位。
@@ -3747,10 +3748,16 @@ html[data-view="device"] .sheet-footer {
 .pv-body { margin-top: 12px; font-size: 12.5px; line-height: 1.3; color: rgba(255, 255, 255, 0.78); }
 .pv-link { color: #fff; font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .pv-actions { margin-top: 130px; }
-.pv-agree { height: 52px; border-radius: 26px; background: #000; color: #fff; font-size: 16px; font-weight: 500; }
+.pv-agree { height: 52px; border-radius: 26px; background: #000; color: #fff; font-size: 16px; font-weight: 500; animation: pv-agree-beat 1.4s ease-in-out infinite; }
 .pv-agree:active { background: #1A1A1A; }
 .pv-decline { margin-top: 25px; height: 20px; background: none; color: #fff; font-size: 14px; }
 .pv-decline:active { opacity: 0.7; }
+/* 「同意并进入」一缩一放的跳动（2026-11-27 后续需求）：整颗按钮 scale 1 ↔ 1.045，
+   1.4s 一个来回、无限循环；prefers-reduced-motion 的停用由 styles.css 的全局规则统一处理 */
+@keyframes pv-agree-beat {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
 
 /* —— 主 App「问AI」页（appAiPage，2026-10-06 需求）：皮肤一组（骨架 .aai-* 在 styles.css）——
    按三张设计截图定稿（393 基准）：
