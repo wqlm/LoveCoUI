@@ -733,11 +733,10 @@ small{font-size:11px;color:#73847d}
 .pa-btn{display:flex;align-items:center;justify-content:center;width:100%;border:0;font:inherit;cursor:pointer}
 /* —— 主 App ·「首启隐私页」（appPrivacyPage，appScreen='privacy'，2026-11-27 需求）：骨架，
    配色 / 字号在 theme.css 的 .pv-* 与 .guide-privacy 一组 ——
-   整页一列：标题 / 说明 / 按钮按设计图的间距自上而下排，下方留大片底色
-   （2026-11-27 同日后续需求：顶部插画与背景水印已去掉，原来插画占的高度留成上内边距，
-   各块保持原位） */
+   整页一列：标题 / 说明 / 按钮按设计图的间距自上而下排，整组在正文区里上下居中
+   （2026-11-27 同日后续需求：顶部插画与背景水印已去掉、整组改垂直居中，不再固定上内边距） */
 .pv-page{position:relative;min-height:100%;display:flex;flex-direction:column;overflow:hidden}
-.pv-main{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;flex:1 1 auto}
+.pv-main{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;flex:1 1 auto}
 .pv-title,.pv-body{margin:0}
 .pv-body{width:100%}
 .pv-link{display:inline;padding:0;border:0;background:none;font:inherit;color:inherit;vertical-align:baseline;cursor:pointer;text-decoration:underline}
