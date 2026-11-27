@@ -731,6 +731,20 @@ small{font-size:11px;color:#73847d}
 .pa-sheet-icon svg{display:block}
 .pa-actions{display:flex;flex-direction:column}
 .pa-btn{display:flex;align-items:center;justify-content:center;width:100%;border:0;font:inherit;cursor:pointer}
+/* —— 主 App ·「首启隐私页」（appPrivacyPage，appScreen='privacy'，2026-11-27 需求）：骨架，
+   配色 / 字号在 theme.css 的 .pv-* 与 .guide-privacy 一组 ——
+   整页一列：顶部两行巨大的品牌水印铺在底层（绝对定位、裁出屏幕），正文组按设计图的间距
+   自上而下排（插画 / 标题 / 说明 / 按钮），下方留大片底色 */
+.pv-page{position:relative;min-height:100%;display:flex;flex-direction:column;overflow:hidden}
+.pv-watermark{position:absolute;top:0;left:0;right:0;pointer-events:none;user-select:none}
+.pv-watermark span{position:absolute;display:block;white-space:nowrap}
+.pv-main{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;flex:1 1 auto}
+.pv-art{display:block;flex-shrink:0;overflow:visible}
+.pv-title,.pv-body{margin:0}
+.pv-body{width:100%}
+.pv-link{display:inline;padding:0;border:0;background:none;font:inherit;color:inherit;vertical-align:baseline;cursor:pointer;text-decoration:underline}
+.pv-actions{display:flex;flex-direction:column;align-self:stretch}
+.pv-agree,.pv-decline{display:flex;align-items:center;justify-content:center;width:100%;border:0;font:inherit;cursor:pointer}
 /* —— 主 App「问AI」页（appAiPage，2026-10-06 需求）：骨架，配色 / 字号在 theme.css 的
    .aai-* 一组 —— 整页弹性列：顶部菜单栏定高、聊天记录吃满富余高度自己滚（#aai-thread）、
    下半是键盘问AI页（固定高、贴底，与键盘形态同一套高度换算）；

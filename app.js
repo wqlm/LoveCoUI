@@ -200,9 +200,11 @@
           相册访问权限回「关闭」，只留「蜂窝网络」（网络访问 / 麦克风没有 UI 入口、照旧）；
        ② 把「模拟」组里的其它开关也复位：登录状态 / 模拟试用额度耗尽（照开关那套还原原值快照）/
           会员状态（回「未开通」）/ 模拟安全拦截 全关，「已设置性别」一并复位成关（新设备 = 性别还没设置）；
-       ③ 切到主 App 形态并从头跑一遍进入检查 —— 键盘没启用，主 App 整页落「开启键盘」引导页。
-       整条首启链路（键盘引导 → 登录 → 资料引导 → 键盘使用引导演示 → **允许访问照片**
-       （2026-10-20 需求）→ 首页 → **自动弹出的付费墙那一轮**；2026-10-08 需求把演示挪到链路最后，
+       ③ 切到主 App 形态并从头跑一遍进入检查 —— **先落「首启隐私页」**（2026-11-27 需求：
+          隐私声明已复位成未同意），同意后键盘没启用才整页落「开启键盘」引导页。
+       整条首启链路（**首启隐私页**（2026-11-27 需求）→ 键盘引导 → 登录 → 资料引导 →
+       键盘使用引导演示 → **允许访问照片**（2026-10-20 需求）→ 首页 → **自动弹出的付费墙那一轮**；
+       2026-10-08 需求把演示挪到链路最后，
        见 guideAfterSwitch / finishGuide / appPhotoAccessPage）
        走完才自动复位成关（见 clearFirstLaunch；模拟的是一个一次性场景，中途每一站开关都保持打开）。
        **2026-10-06 再晚些需求：结束时机往后延** —— 落到首页那一刻**不再算走完**：那之后还有
@@ -222,6 +224,12 @@
        立减优惠」挽留弹窗」这条判定要看它（见 leavePurchasePage）；重开一轮首启由 firstLaunchReset
        复位成 false（这一轮首启彻底走完时由 finishFirstLaunch 一并复位）。 */
     firstLaunchOffer:false,
+    /* 首启隐私页的「已同意」标记（2026-11-27 需求，**落库**）：false = 这台设备还没同意过
+       《用户协议》《隐私协议》—— 启动 / 切进主 App 时 appEntryCheck() 先把整页停在
+       `appScreen='privacy'`（首启隐私页），点「同意并进入」才置 true、落库并接着走状态检查链；
+       之后每次启动都直接进检查链。左栏「模拟 › 首启引导」（firstLaunchReset）会把它复位成
+       false —— 那一轮首启照真实冷启动的样子，从这一页开始。 */
+    privacyAccepted: saved.privacyAccepted === true,
     /* kbEnabled = 左栏「设备权限」的「开启键盘」开关：关闭时键盘整块换成占位（宿主 App 用系统键盘）；
        主 App 的状态检查链里它是第一环（没启用整页进「开启键盘」引导，见 appEntryGuards）；
        keyboard = 「键盘完全访问」开关：键盘被唤起时先看它 —— 没开就从下往上弹「完全访问引导页」
@@ -752,7 +760,9 @@
         /* 「永久会员立减优惠」挽留弹窗的两个落库字段（state.offerDate / offerClaimed，
            2026-10-06 需求）：上次弹窗日期（「当天已弹过就不弹」的判据）+ 优惠是否已领取
            （领取后当天永久档按 128 显示，跨天由日期比对自动失效） */
-        offerDate:state.offerDate,offerClaimed:state.offerClaimed}));
+        offerDate:state.offerDate,offerClaimed:state.offerClaimed,
+        /* 首启隐私页的「已同意」标记也落库（2026-11-27 需求）：同意过就不再拦，刷新 / 重启照常进主 App */
+        privacyAccepted:state.privacyAccepted}));
     } catch (_) {}
   }
   function person() { return state.partners.find(p=>p.id===state.selectedPartner); }
@@ -1084,8 +1094,8 @@
      setup() 负责点击后把手机跳到该页面；详情（页面路径 / 触发方式 / 页面功能与设计 / 备注）由 pageDetail() 展示在手机下方。
      desc 就是这个「页面功能与设计」：既要说清这个页面能做什么（功能），也要写清它长什么样、怎么排布、视觉与交互的设计取舍。
      两个目录都带 group 分组（主 App 形态 2026-09-29 起与键盘形态一样分组）：
-     APP_PAGES 十组 —— 首页与我的 / 会员中心 / 键盘权限 / 登录 / 账户与协议 / 聊天对象 / 开启键盘引导 / 模拟系统设置 / 资料引导 / 演示
-     （同名组「会员中心」「聊天对象」与键盘形态共用、折叠状态互通；条目按组连续排列，pageList() 靠相邻条目的组名变化插组头；
+     APP_PAGES 十一组 —— 首启 / 首页与我的 / 会员中心 / 键盘权限 / 登录 / 账户与协议 / 聊天对象 / 开启键盘引导 / 模拟系统设置 / 资料引导 / 演示
+     （2026-11-27 需求新增「首启」组，只放首启隐私页；同名组「会员中心」「聊天对象」与键盘形态共用、折叠状态互通；条目按组连续排列，pageList() 靠相邻条目的组名变化插组头；
      **2026-10-05 需求：组名「会员与积分」改「会员中心」** —— 键盘形态同名组一起改，手机「我的」页「账户」卡片那行入口也一并改）。 */
   const KB_PAGES = [
     {id:'host-chat',group:'宿主会话与菜单栏',name:'宿主会话（微信）',route:'宿主 App › 会话界面',trigger:'在聊天类宿主 App 中唤起 LoveCo 键盘即显示（键盘侧的前置检查先跑：没有完全访问权限先弹「键盘完全访问引导页」，权限已开又未登录再弹「键盘内登录页」，都在「键盘权限与登录」组；两层都通过才看到底座键盘）；关闭键盘上的覆盖层 / 退出打字后回到这里；点消息区 / 会话头部收起键盘（见「宿主会话 · 键盘收起」），收起后点输入框唤回',desc:'微信风格的宿主聊天界面：头部（居中备注名）、消息区（对方头像 = 宿主会话固定模板里的那枚女生头像 AV.peer —— 2026-10-06 晚些需求起聊天样式页不再用 akalin 线稿）、输入栏，LoveCo 键盘占下半屏；点消息区 / 头部即收起键盘（键盘的任何状态与页面一并清场），收起后点输入框重新弹出',note:'宿主会话是固定聊天模板（演「林间」），切换聊天对象不影响会话内容；头部的返回 / 会话菜单入口已按要求删除'},
@@ -1148,6 +1158,9 @@
     {id:'kb-ios-pay',group:'会员中心',name:'iOS 系统支付框（App Store 内购确认）',route:'键盘 / 主 App › 系统级弹层（挂在手机根节点、铺满整机；iOS 平台专属）',trigger:'iOS 平台下点「立即解锁」就地弹出（2026-10-06 起会员购买页的主按钮同为这句 —— 第二页原「购买 xx 会员」已统一）（键盘的会员开通覆盖层与主 App **会员购买页**上都会弹；正常链路里由额度不足打开键盘付费引导层 / 「会员中心」行与「我的」页会员卡片打开会员购买页「会员购买页 · 新」/ 主 App 额度不足同样落那一页，见同组两条目）。本列表点入＝现场摆成「iOS + 额度过期 + 在会员开通层里点过『立即解锁』」那一刻（平台切 iOS 落库，额度不落库）',desc:'iOS 上点会员开通层的「立即解锁」**不跳转、也不当场到账**，就地弹出这层系统弹窗（App Store 内购确认，照参考截图 1:1）—— 弹窗里确认后才走完仿真支付、权益到账。**功能**：① 点底部确认区（真机是双击侧边按钮）= 确认支付：走完仿真支付（purchase 链路）、会员当场生效，支付框与下面的会员开通层一起收起回原处（键盘形态回键盘、主 App 形态停原页）；② 点右上角圆形 X = 取消购买：只收起支付框、回会员开通层（额度仍是 0，可再点一次）；③ 点蒙层不关闭（与 iOS 的系统弹窗一致）；试付进行中两个出口都不可点。商品随选中档位变：永久档「**Lifetime** / One-time charge」（一次性买断、即截图那一档）、周「**Weekly** / Auto-renewable · 7 days」、季度「**Quarterly** / Auto-renewable · 90 days」、月度「**Monthly** / Auto-renewable · 30 days」（月度档 2026-10-05 起短暂挂在第二个购买页、**2026-10-06 晚些需求起已改成周档** —— 键 week 走上面「Weekly · 7 days」那行，见 purchase2-copy 条目（purchase2 页 2026-10-06 已删）），价格取**当前结算档位**（ctx.checkout —— 第一个购买页 / 键盘付费层取 PLANS、「会员购买页 · 新」取 PLUS_PLANS，见 checkoutPlan），统一格式化成两位小数（¥128.00 / ¥9.90 / ¥98.00 / ¥48.00）。**设计**：系统级弹窗（不属于键盘、也不属于 LoveCo）—— 挂在手机根节点上、铺满**整个手机屏**（含键盘与宿主 App），层级压过按住说话遮罩，是手机内的最高层。**固定系统深色外观**（不跟随键盘的浅色 / 深色皮肤）：整屏盖一层黑色半透明蒙层；屏幕右上角两行白色提示「**Double Click / to Pay**」（iOS 的「双击侧边按钮」提示，浮在蒙层之上、带文字投影）；底部一块深色 sheet —— 占屏幕下方约三分之二（min-height 66%）、顶部 18px 大圆角 + 向上投影，自上而下：① 大标题「**App Store**」（24px 粗体白字）+ 右上角深灰圆形 X（32px）；② 商品卡（深灰 #2C2C2E 圆角 14px）：LoveCo 图标（52px 圆角 12px，取 assets/brand）+ 档位名（16px 600 白字）+ 一行灰字「LoveCo 键盘-恋爱聊天键盘&AI智能聊天回复神器」+「12+」评级小框 + 一行灰字「In-App Purchase」+ 下半价格（19px 600 白字）与计费说明（12px 灰字）；③ 卡外一行灰字「Account: 649924325@qq.com」（仿真 Apple 账户，与 App 内登录无关）；④ 底部居中的确认区（沉在 sheet 底边之上）：侧边按钮指示图形（46px：蓝圆底 + 白色手机轮廓 + 右侧边按钮 + 指向它的箭头）与「Confirm with Side Button」文字（13px 灰字）。弹入动画：蒙层淡入（0.24s）+ sheet 从底部滑入（0.34s cubic-bezier(.32,.72,0,1)），只在打开那一次渲染播放',note:'只在 iOS 出现：安卓 / 鸿蒙的键盘形态点「立即解锁」不弹它、而是跳转主 App 的会员页（见「会员开通覆盖层」条目），安卓 / 鸿蒙的主 App 形态则一键到账；Esc 与 X 同一条出口（取消购买、不到账）；「Account」与商品名映射（Lifetime / Weekly / Quarterly）是这层弹窗的仿真数据（组件 MARKETING 表 + PLANS）；层级 50（z-index），是手机内最高的一层'},
       ];
   const APP_PAGES = [
+    /* 2026-11-27 需求：首启隐私页（冷启动进主 App 的第一站，早于状态检查链）—— 单独成组「首启」，
+       排在目录最前，与后面「开启键盘引导」组隔开（那一组是同意之后才走到的链） */
+    {id:'privacy',group:'首启',name:'首启隐私页',route:'/privacy',trigger:'**第一次打开主 App**：启动 / 切进主 App 时 `appEntryCheck()` 先查这一页 —— 存档里没有「已同意」标记（`state.privacyAccepted` 为 false）就整页停在它上面，状态检查链暂不跑；点「同意并进入」落库后才继续走键盘权限 → 完全访问 → 登录这条链。左栏「模拟 › 首启引导」打开时也会回到这一页（新机冷启动）。或本列表点入（静态查看，不改「已同意」标记、不落库）',desc:'**功能**：在冷启动进主 App 之前收一次协议同意 —— ① 点「同意并进入」= 把 `state.privacyAccepted` 置 true 并落库，然后调回 `appEntryCheck()` 接着走状态检查链（键盘引导 / 完全访问 / 登录，按当时的设备状态停在对应那一站）；② 点「不同意」留在本页，只浮一记轻提示「不同意将无法使用 LoveCo」（原型里没有「退出 App」这个动作，所以不解散页面）；③ 正文里的《用户协议》《隐私协议》可点，进协议正文整页（`appScreen=legal`，返回箭头 / Esc 回本页 —— `legalFrom` 记 privacy）；④ Esc 不提供出口（同意 / 不同意二选一）。**设计**：整页深蓝紫 `#586FF9`（按参考图取样；`.guide-privacy` 挂手机根，状态栏连着转蓝白字、`.app-main` 清零边距让底色铺满，无底部 Tab），自上而下 —— ① 顶层铺两行巨大的品牌水印「love co」（白色 6% 透明、字号 118px / 行高 0.86，两行错开并裁在屏幕左右边缘之外，压在状态栏以下、所有内容之下，照参考图那种品牌墙质感）；② 主内容从状态栏下约 133px 起，左右内边距 33px：黄色笑脸球压在白色键盘键上的插画（118×109 的内联 SVG —— 白色键帽带浅紫侧边、两排按键与空格条，键帽逆时针倾 7°；黄色球体为径向渐变 #FFF6A6 → #FFD21D，左上高光、右下有气泡小尾巴，脸上两只眯眼与一条带小卷尾的笑），插画下方 17px 接标题「欢迎来到 LoveCo」（26px / 700 / 纯白）；③ 标题下 12px 是说明正文（12.5px、行高 1.3、白字 78%，协议名同样白色但加粗 + 下划线；文案与参考图一致，品牌名换成 LoveCo），五行、宽 327px；④ 正文下 130px 是黑色胶囊主按钮「同意并进入」（52px 高、26px 圆角、纯黑 #000、16px 白字 —— 按参考图用纯黑，不跟随主题色），再下 25px 居中一行 14px 白字「不同意」（无底色、只有文字）；主内容只占屏高约四分之三，下方留大片纯底色（照参考图，不排别的元素）。配色写死、不跟随 .dark。骨架 `.pv-*` 在 styles.css、皮肤在 theme.css 的 `.pv-*` + `.guide-privacy` 一组。',note:'与「允许访问照片」页同为首启链路上的整页站：本页在最前（同意协议），相册授权在演示收场后。同意标记落库（localStorage），刷新 / 重启不再拦；「模拟 › 首启引导」会把它复位成未同意。从本列表点入只是静态查看，点「同意并进入」仍会落库并接着走检查链。'},
     {id:'home',group:'首页与我的',name:'首页',route:'/home',trigger:'主 App 底部 Tab 第一项「首页」；登录成功后也落在这里（进入主 App 的状态检查链 —— 键盘权限 → 键盘完全访问 → 登录状态 —— 都通过才停在这一页，见 appEntryGuards）',desc:'**2026-10-05 按设计图重做的深色首页**（原「空白模板」形态作废；设计图里的「帮你回」模块与「好用，也要顺手」小节标题（含右侧「设置 ›」）按需求不做，「进入体验台」下面那句「已就绪，聊天时切换即可用」也不做 —— 勿当遗漏补回）。**功能**：三块内容、三条入口 —— ① **标语区**（纯展示，无交互）；② **一张整宽的「使用教程」卡**（**2026-10-20 需求：原「分析表达 / 自由对话」两张功能卡整块删掉**，它们占的整行位置与 153px 高度由这一张接过来 —— 深蓝卡面 #1B2A45 + 摊开的书插画 open_ideas_v3.png + 卡名「使用教程」+ 说明「30 秒演示，快速上手」（原文案「三步就上手」按同日后续需求改掉；**右上角那枚外链箭头也按同日后续需求去掉了**，整张卡就是可点区域）；点它开演**键盘使用引导（演示）**整机覆盖层（动作 home-guide → openKbUsageGuide()），收场回本页）；③ **「AI 咨询师」一行**（**2026-10-23 需求：原「进入体验台」一行只把行名改成「AI 咨询师」** —— 仍是 80px 高整宽卡：左侧 **52×52 圆形徽标**（**2026-10-23 晚些起用给定的「心理咨询」图标 + 圆形渐变底** —— 自包含 SVG `assets/icons/ai-consultant.svg`：蓝紫渐变圆 + 左上高光 + 白色图标；原 `kbdTiles` 键位图、方形 PNG 与四角星徽标都已删除）+ 14px 行名 + 右端折角箭头（#6F7580）；**点它进「AI 咨询师」页**，动作仍是 home-keyboard —— 2026-10-06 起就进该页，2026-10-20 起本页进该页的唯一入口；同一天早先做过的「与使用教程同款的整宽卡」形态已按本轮需求作废、勿补回，见本目录 app-ai 条目）；④ **右上角信封图标**（2026-10-05 晚些需求：进「消息」整页，动作 home-msg —— 见本目录 messages 条目；**2026-10-06 需求：信箱有未读消息时，信封右上角浮一枚小红点** —— state.msgUnread 默认 true、点信封进消息页即置已读、返回首页红点熄灭，页面内存不落库；8px 圆点 #FF453A + 2px 与页底同色描边，中心压在信封图形右上角顶点上；骨架 .hm-dot 在 styles.css、尺寸与配色在 theme.css 首页一组）。**2026-10-20 起本页进「AI 咨询师」页只剩「AI 咨询师」那张卡一处**（原「分析表达 / 自由对话」两张卡与「进入体验台」行都已换掉；原先「离开主 App、回键盘形态」（returnKeyboard）的走向仍作废 —— 主 App 内没有回键盘的入口，回键盘走工作台左栏 App形态切换）；⑤ **「限时价格」悬浮卡**（2026-10-06 需求，页见 `offerBadge()` / `state.offerBadge`；**2026-10-30 需求起跨页面浮着 —— 首页 / 对象 / 我的三个 Tab 页都渲染**，见 `OFFER_BADGE_SCREENS`）：入口只一个 —— 「会员购买页 · 新」的**挽留弹窗被放弃**（弹窗右上角 x / Esc，`leaveOfferSheet()`），那一刻**优惠资格再保留 3 分钟**，本页浮出这颗可以拖动的卡兜住它；**功能**：① 卡上那串**分秒倒计时**从「03:00」起跳（`MM:SS`，**只展示分、秒 —— 2026-10-30 需求去掉毫秒**；`startOfferBadge()` 的 200ms 定时器只改 `#ofb-time` 那一枚数字、不整页重渲染）；② **按住可拖**（`bindOfferBadge()`：pointer 事件，四边各留 8、下边让开 68 高的底部 Tab 栏，松手才把坐标记进 `state.offerBadgePos`、拖动中不重渲染），**拖过的那一下不算点击**（阈值 4px）；③ **点一下 = 直接调起支付**（`payFromOfferBadge()` = 动作 `offer-badge`）：记下优惠（`offerClaimed` 落库 → 永久档随即按 ¥128 显示）+ 落到「会员购买页 · 新」再按下「立即解锁」同一条分路（未勾协议先弹协议确认框，点「同意」即继续：iOS 弹 iOS 系统支付框 / 安卓·鸿蒙一键到账）；④ **归零 / 已是会员 = 整枚卡自动消失**（优惠资格作废，当天再进购买页仍能再领一次）；切到别的 Tab / 页不画这颗卡（定时器照走，切回来接着倒数），首启引导把设备摆回新机时一并收摊。**设计**：116×82、**圆角 14**、粉→洋红对角渐变（#FF5C8A → #FF3FA8 52% → #FE2CCF）+ 两层柔影（0 10px 24px #2A0A1B45、0 2px 6px #2A0A1B2E），默认**贴右下**（距右 14、距底 84 = 底部 Tab 68 + 16 的呼吸），拖动后改由内联 left / top 定位；顶部**深红标题条** #BD0262（高 24、圆角跟上卡）居中白字「限时价格」12px 700、字距 1px；卡身两行居中：**倒计时 18px 800 白字等宽数字**（`font-variant-numeric: tabular-nums`）+ 下面 10px / 白字 85% 的「低至0.01/天」（2026-10-30 需求换的文案，原「点击立即支付」）；`touch-action:none`（拖动不被当成滚动）、按住变 grabbing、出现时 `.ofb-in` 上浮淡入（0.26s）。配色写死不跟随 .dark（首页是深色的，这颗卡要跳出来）。（2026-10-06 需求，见下一行与 `offerBadge()`）：**放弃「永久会员立减优惠」挽留弹窗**（弹窗右上角 x / Esc）那一刻起，**优惠资格再保留 3 分钟**，本页浮出这颗**可以拖动的卡**（点它 = 直接调起支付）。**设计**：整页深色 **按图定色、不跟随 .dark**（底色 #111318，与问题反馈页同一套做法），状态栏与底部 Tab 栏一起转深色（.guide-home 挂手机根，见 renderApp；底栏那三条深色规则在 theme.css 首页一组末尾）；正文左右内边距 20、**整块内容垂直居中**（2026-10-05 晚些需求：内容不满一屏时富余高度上下均分，不再全部挤在顶部），主标语 26px / 行高 39px 两行（#F2F3F5）、副标语 12px / 行高 19.8px 两行灰字（#A9AEB8），右侧插画 conversation_garden_v3（宽 48%、右缘贴正文右缘、与主标语顶对齐）；两张卡等宽两列（间距 11、高 153、圆角 16），卡面 **#1B2A45** 深蓝 / **#2C2925** 暖棕，卡内插画绝对定位钉在设计图量到的位置上（分析表达用新素材 analyze_tone_v1、自由对话复用 open_ideas_v3），卡名 17px 与说明 11.5px 沉在卡底，右上角那枚外链箭头两卡各一色（#7AA7FF / #D4B993）；「进入体验台」行 80 高（芯片 64×47 / 键位图 kbdTiles / 行名 14px / 折角 #6F7580）；右上角信封图标是描边图形（system-glyphs 的 envelope，#A9AEB8、图形 28px（2026-10-05 反馈「太小」从 22 放大一档；注意尺寸必须写在 theme.css 无分层规则里才生效，见 .hm-msg svg），钉在正文右上角）。',note:'设计图里「帮你回」模块与「好用，也要顺手」小节没做，内容因此比设计图短 —— 正文按自上而下的节奏排（标语 → 间距 24 → 「使用教程」整宽卡 → 间距 12 → 底部「AI 咨询师」一行）；**2026-10-20 起「使用教程」卡接替了原设计图那两张并排功能卡，底部那一行 2026-10-23 由「进入体验台」改名「AI 咨询师」**，2026-10-05 晚些需求起整块内容垂直居中、留白上下均分，勿以「下面太空」为由把内容补回来。**「限时价格」悬浮卡 2026-10-30 需求起不再只在本页 —— 首页 / 对象 / 我的三个 Tab 页都渲染**（挂在手机根的浮层一串里、与内容同层，z-index 5 —— 压住底部 Tab 栏、让开 z-index 6 的各弹层），拖动在手机范围内生效；倒计时与页面无关（按时间戳现算），切走再切回接着倒数。设计图底部 Tab 第二项写的是「关系」，原型仍是「对象」（Tab 名与「对象」页同源，未改）。'},
     {id:'messages',group:'首页与我的',name:'消息',route:'/messages',trigger:'首页右上角的信封图标（home-msg）；本列表点入（不落库）',desc:'**2026-10-05 按设计截图新增的独立整页**（首页右上角信封图标进来；无底部 Tab、整页浅色、状态栏连着转白 —— .guide-msg 挂手机根，同注销页 / 协议页那套做法）。**功能**：一条静态通知 ——「续费提醒：您的LoveCo会员将于5天后自动续期」（**2026-10-06 需求：原「您的L+会员…」**），右上角日期「09月25日」；卡内文案是**静态演示**（原型没有消息中心的数据结构，不接 state.memberExpiry 现算，勿据此当 bug 改成动态）。返回钮 / Esc 都回首页。**未读态（2026-10-06 需求）只有最小一版**：state.msgUnread —— 首页信封小红点读它，点信封进本页即置已读（红点熄灭）；本页自身不渲染任何未读标记（进来 / 停留 / 返回都不改本页内容）。**设计**：整页白底；**2026-10-06 需求：「消息」二字挪进页头顶栏（菜单栏）** —— 页头复用主 App 统一的 .app-page-head.user-head（返回箭头 + 居中「消息」标题同一行，同「用户 / 注销账号 / 问题反馈 / 关于 / 邀请有礼」页；标题 17px 加粗、返回钮 32px 圆底，颜色钉在页面墨色 #1C1C1E 上、不跟随 .dark），原「圆形返回钮独立一行 + 下方大号浅灰页名（21px、#9A9AA0、左对齐）」的排布作废；通知卡浅灰底 #F5F6F7、圆角 16、内边距 13/14 —— 左侧白色圆底（38px）内一枚灰时钟图标（icons 的 Clock，18px），中间标题「续费提醒」（14.5px 加粗 #1C1C1E）+ 说明「您的LoveCo会员将于5天后自动续期」（12px #8E8E93，单行），右上角日期「09月25日」（11.5px #B9B9BE）。**2026-10-05 反馈「文字图片、icon 太大了」整体收小一档**（原 26 / 34 / 48 / 24 / 16 / 13.5 / 13）',note:'消息页只有这一条静态提醒，没有消息列表数据；未读态 2026-10-06 需求起只有最小一版（state.msgUnread：首页信封红点读它、点信封进本页即置已读，本页不渲染未读标记）；后续若接真实消息中心，从这张卡开始扩'},
     {id:'app-ai',group:'首页与我的',name:'AI 咨询师',route:'/ai',trigger:'**首页底部「AI 咨询师」一行进这一页**（动作 home-keyboard；2026-10-23 由原「进入体验台」行改名，同日早先试过的同款整宽卡形态作废）；**2026-10-20 起它是首页唯一入口** —— 原「分析表达 / 自由对话」两张功能卡已整块删掉（动作 home-analyze / home-free-talk 一并作废，那张位置换成了「使用教程」卡，点它开演键盘使用引导演示、不再进本页）；本列表点入（不落库）',desc:'**2026-10-06 按设计截图新增的整页**（**同日晚些需求：页面列表条目名由「问AI（AI 咨询师）」改名「AI 咨询师」**，与页内顶栏标题一致 —— 键盘形态的「问AI」页不受影响）：主 App 内与「AI 咨询师」的聊天页（无底部 Tab；整页固定浅色、状态栏连着转 #F4F1F8 浅紫灰 —— .guide-ai 挂手机根，同消息页那套做法；不跟随 .dark）。**功能**：① **顶部菜单栏** —— 左起汉堡「三」开/收**历史抽屉**、标题「AI 咨询师」、右端**新对话**（方框笔）与 **X**（关页面回首页；Esc 同一条出口 —— 抽屉开着时 Esc 只收抽屉，再按才退页面）。② **聊天记录（上半，自己滚）** —— 用户消息靠右：文字是灰底气泡、发出去的聊天截图是圆角卡（core/kit.js 的 shot() 现画，与键盘选图同一套画法）；AI 回复是靠左的浅灰大圆角卡，内容按 markdown 排版（「## 对话解读」→ 分析段 →「## 版本N（策略名）」三版建议 → 结尾「要不要我再写个更简短的版本？」）。发送后先出「正在输入」三点气泡、约 1.1s 后 AI 回复接在同一条记录里。**发送链路与键盘共用一条**：下半键盘的任何发送入口（键区蓝键 / 输入行右端蓝色发送按钮 / 快捷栏短语 / Enter / 按住说话松手）走同一条 sendFreeChat —— 主 App 形态分流到 appAiSend：带截图或快捷栏点了「帮我回」→ 聊天分析那条结构（对话解读 + 三版本，文案沿用 makeBrief / makeIdeas），纯文字提问 → AI通用回复（REVIEW_ANSWER / REVIEW_THINKING 的 markdown）；未登录发送被 needLogin 拦到「手机号登录」页；输入行左端头像（没设自定义头像时 = 2026-10-06 统一切换的那张默认头像（2026-10-26 起是灰色人形图标））：**「AI 咨询师」页里从底部弹出对象列表**（2 行图片高度的窗口，选完即收，见 aiSheetHtml），其余主 App 形态仍进「对象」页（主 App 没有键盘覆盖层的管理页）。③ **历史抽屉（点汉堡）** —— 左侧白色面板（约 78% 宽）盖住整页（含键盘），被盖住的页面不压暗、右缘露出的部分是一层透明点击层（点了收抽屉）；面板自上而下：标题行「对话」+ 右端收起箭头、「⊕ 新对话」一行（开一条空会话并置为当前、收抽屉）、分隔线、会话列表（气泡图标 + 会话名「新对话」，**当前会话整行浅蓝底 #E5EEFC、图标转蓝 #3B82F6**；点行切换会话并收抽屉）。会话数据只在页面内存（state.aiThreads / aiThread）：首次进页摆一条**内置演示会话**（照设计截图那轮问答：AI 早前的一轮建议 → 用户发出聊天截图 → AI 的对话解读 + 三版本）+ 两条历史空会话；新对话 / 切换即时生效，刷新回到内置演示。④ **下半 = 贴底的输入栏（2026-10-06 晚些需求重做的三形态，见 aiKeyboardArea）**：默认只有**常驻输入栏** —— 同一块 kb-free-chat 但**不出「问AI」标题栏**，占位文案固定「输入或按住说话」；**2026-10-06 再晚些需求照豆包的输入栏把这一形态重做成悬浮卡片** —— 整行收进一张白色圆角卡片（头像 / 输入框 / 语音 / 图片都在卡内，输入区底色随之转白、缩略图行 / 快捷栏也不再画分隔线；**2026-10-06 需求：调出键盘后这张白卡照旧** —— 不再退回「键盘上的一行」（原来会变回灰底、输入框自带白底 8 圆角），卡片与下方键盘之间留 12px；开底部弹窗时卡片仍浮在弹窗上方、弹窗照旧贴底）；头像 / 输入框 / 语音 / 图片按钮全可用，Enter 也能发送，高度随内容（输入两行时卡片跟着长高）；**上方那行快捷栏常驻**，缩略图行只在附图时出现；**键盘不再常驻，点输入框才从底部调出「当前键盘」**（state.aaiKb）：当前输入法就是 LoveCo（permissions.ime=loveco 且键盘已启用）时是问AI 页那一套（标题栏「问AI」+ 圆形 X、缩略图行 / 快捷栏 / 提问输入行 + 键区 + 平台底栏 —— 键区打字 / 候选词栏 / 输入框三行长高 / 按住说话全部与键盘形态一致；标题栏的 X = 收键盘回输入栏，页面不退），否则是**系统键盘**（.kbsw-sys 的系统英文键盘，与「切换到 LoveCo 键盘」页同一套画法，高度 = 键区那一档）；点聊天记录区收键盘；**点图片**从底部弹出「2 行图片高度」的截图窗口（**贴底升起、把输入行顶到它上面** —— 与调出键盘同一形态，2026-10-06 晚些需求二改、原「输入栏上方弹出」作废；高度由 paintAaiSheet 实测 = 2 行卡片 + 行距 + 内边距，内部可滚；相册权限两档引导照旧，选图后输入行右端变蓝色发送按钮）；**点头像**从底部弹出同高的**对象列表**（**同样贴底升起、把输入行顶上去**；首行「不选择」，单选、选完即收，输入行左端头像随之更新）；Esc 按层退：历史抽屉 → 弹窗 / 调出的键盘 → 页面。**设计**：整页白底；顶部菜单栏 52px、底 #F4F1F8（按设计图取样）、栏底一条 #ECEAF1 分隔线 —— 汉堡 / 标题墨色 #29232F（标题 17px 加粗）、新对话图标蓝 #3B82F6、X 灰 #67646F；AI 卡底 #F7F7F7、圆角 14、内边距 12/16、正文 15px/1.75 #1C1C1E、小节标题（h4）16px 加粗；用户文字气泡 #ECECF1；三点气泡同 AI 卡底、圆点 #B5B5BE 起伏；抽屉白底 + 右缘投影、⊕ 新对话黑圆白加号、列表行高约 40px；**常驻输入卡**（2026-10-06 再晚些需求）：白底、圆角 16、一行时高 50、内边距 8/12/8/8、阴影 0 2px 8px #1D1D261A + 0 12px 28px #1D1D261F、距屏幕底 18（**2026-10-06 需求：调出键盘时卡片照旧，卡片与键盘顶之间留 12**；**2026-10-06 同日晚些需求：圆角由 24 收到 16** —— 24 在 50 高的卡上是半个卡高的胶囊、被点名「有点丑」，按参考图（豆包输入栏 153px 高 / 圆角 45px，折 2.748 约 16）改成圆角长方形，卡高与留白都不动），卡内 textarea 透明底 / 无边框（文字直接写在卡上）。骨架 .aai-* 在 styles.css、皮肤在 theme.css「问AI页」一组',note:'发送不接积分 / 额度检查（键盘那条 generate() 的额度链路不在这一支上）；会话与抽屉都是页面内存、不落库；页面里没有「回键盘形态」的入口 —— 回键盘走工作台左栏的 App形态切换'},
@@ -1641,6 +1654,9 @@
       /* 「允许访问照片」（2026-10-20 需求）：首启引导里「键盘使用引导（演示）」收场后的
          相册权限站；本列表点入直接落地（不改相册权限档位、不落库），在授权框里选一档即落首页 */
       if(it.id==='photo-access')return openAppScreen('photo-access');
+      /* 「首启隐私页」（2026-11-27 需求）：本列表点入直接落地，**不改「已同意」标记**（静态查看）；
+         页内点「同意并进入」才落库并接着走状态检查链 */
+      if(it.id==='privacy')return openAppScreen('privacy');
       /* 「问AI」（2026-10-06 需求）：页面本体不读登录态（发送时才由 needLogin 拦到登录页）；
          顶栏 X / Esc 都回首页，键盘问AI层随页面收起 */
       if(it.id==='app-ai')return openAppAi();
@@ -1868,8 +1884,10 @@
     /* `purchase` 第一个会员购买页（appPurchasePage）2026-10-06 已按需求整页删除、勿再补回 ——
        现在主 App 只有 `purchase2-copy`「会员购买页 · 新」一张购买页 */
     /* `photo-access`「允许访问照片」2026-10-20 需求新增：首启引导里「键盘使用引导（演示）」
-       收场后的相册权限站（见 appPhotoAccessPage / finishGuide）。 */
-    const appScreens = new Set(['home','messages','app-ai','account','profile','cancel-account','feedback','legal','about','partners','purchase2-copy','login','login-one-tap','invite','photo-access']);
+       收场后的相册权限站（见 appPhotoAccessPage / finishGuide）。
+       `privacy`「首启隐私页」2026-11-27 需求新增：冷启动进主 App 的第一站（见 appPrivacyPage /
+       appEntryCheck），同意后才继续走状态检查链。 */
+    const appScreens = new Set(['home','messages','app-ai','account','profile','cancel-account','feedback','legal','about','partners','purchase2-copy','login','login-one-tap','invite','photo-access','privacy']);
   /* —— 主 App：底部 Tab 三页（首页 / 对象 / 我的）——
      主 App 形态的骨架 = 页面正文 + 底部 Tab 栏（首页 / 对象 / 我的，见 appTabBar）。
      **顶部没有导航栏**：状态栏之下直接就是正文，「我的」拿问候行当页头、「对象」拿
@@ -2038,6 +2056,70 @@
           <small class="ms-sub">您的LoveCo会员将于5天后自动续期</small>
         </div>
         <span class="ms-date">09月25日</span>
+      </div>
+    </div>`;
+  }
+  /* —— 主 App · 首启隐私页（appPrivacyPage，appScreen='privacy'，2026-11-27 需求）——
+     这台设备第一次打开 App 时先落这一页（`appEntryCheck()` 的第一站，早于状态检查链）：
+     用一整页蓝紫底的欢迎语收一次《用户协议》《隐私协议》的同意。点「同意并进入」= 落库
+     `state.privacyAccepted` 后接着走状态检查链（键盘引导 / 完全访问 / 登录，见 appEntryCheck）；
+     点「不同意」留在本页、只浮一记轻提示（原型里没有「退出 App」这个动作，见 privacy-decline）；
+     两个协议名可点开协议正文整页，返回箭头回本页（`state.legalFrom` 记 privacy，见 legalBack）。
+     整页深蓝紫 #586FF9 + 顶部两行巨大的「love co」水印（白字 6%、两行错开、裁在屏幕外，
+     照参考图那种品牌墙的感觉）+ 黄色笑脸球压在白色键盘键上的插画（118×109 的内联 SVG，不用位图）+
+     26px 白字标题 + 12.5px 灰色说明（协议名加粗下划线）+ 屏高约六成处一颗黑色胶囊
+     「同意并进入」+ 其下 14px 文字按钮「不同意」；下方留大片底色，不排别的元素。
+     无底部 Tab、Esc 不提供出口（同意 / 不同意二选一才走下一步）。 */
+  function appPrivacyPage() {
+    return `<div class="pv-page">
+      <div class="pv-watermark" aria-hidden="true"><span>love co</span><span>love co</span></div>
+      <div class="pv-main">
+        <svg class="pv-art" viewBox="0 0 130 120" role="img" aria-label="LoveCo 键盘与笑脸">
+          <defs>
+            <linearGradient id="pvKey" x1=".1" y1="0" x2=".8" y2="1">
+              <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E1E3FA"/>
+            </linearGradient>
+            <linearGradient id="pvKeyEdge" x1="0" y1="0" x2=".6" y2="1">
+              <stop offset="0" stop-color="#E7E8FC"/><stop offset="1" stop-color="#C2C5EA"/>
+            </linearGradient>
+            <radialGradient id="pvBall" cx=".34" cy=".22" r=".92">
+              <stop offset="0" stop-color="#FFF6A6"/><stop offset=".42" stop-color="#FFE24F"/><stop offset=".8" stop-color="#FFD21D"/><stop offset="1" stop-color="#F8C40D"/>
+            </radialGradient>
+            <radialGradient id="pvShine" cx=".5" cy=".5" r=".5">
+              <stop offset="0" stop-color="#FFF" stop-opacity=".9"/><stop offset="1" stop-color="#FFF" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <g transform="rotate(-7 64 92)">
+            <rect x="8" y="56" width="112" height="48" rx="15" fill="url(#pvKeyEdge)"/>
+            <rect x="8" y="46" width="112" height="50" rx="15" fill="url(#pvKey)"/>
+            <rect x="12.5" y="50.5" width="103" height="41" rx="12" fill="none" stroke="#FFF" stroke-opacity=".65"/>
+            <g fill="#FBFAFF">
+              <rect x="46" y="62" width="11" height="9.5" rx="3"/>
+              <rect x="62" y="62" width="11" height="9.5" rx="3"/>
+              <rect x="78" y="62" width="11" height="9.5" rx="3"/>
+              <rect x="94" y="62" width="11" height="9.5" rx="3"/>
+              <rect x="38" y="76" width="11" height="9.5" rx="3"/>
+              <rect x="54" y="76" width="11" height="9.5" rx="3"/>
+              <rect x="70" y="76" width="11" height="9.5" rx="3"/>
+              <rect x="86" y="76" width="11" height="9.5" rx="3"/>
+              <rect x="38" y="90" width="62" height="8" rx="4"/>
+            </g>
+          </g>
+          <g>
+            <circle cx="47" cy="40" r="32" fill="url(#pvBall)"/>
+            <path d="M63 66c2 6 6 10 11 13-8 0-15-2-20-6Z" fill="#FFD01C"/>
+            <ellipse cx="35" cy="20" rx="15" ry="9.5" transform="rotate(-26 35 20)" fill="url(#pvShine)"/>
+            <ellipse cx="37" cy="34" rx="2.6" ry="3.8" transform="rotate(-14 37 34)" fill="#2A2118"/>
+            <path d="M56.5 30.5l4.6 3.2-4.6 3.4" fill="none" stroke="#2A2118" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M31 42.5c6.2 7 16.8 7.2 23.8.8 2.1-1.9 3.6-.2 2.3 2.2-1.4 2.5-4.7 3.4-7.6 2.6" fill="none" stroke="#2A2118" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </svg>
+        <h1 class="pv-title">欢迎来到 LoveCo</h1>
+        <p class="pv-body">为了给您提供更全面的服务。我们将通过<button type="button" class="pv-link" data-action="legal:terms">《用户协议》</button>和<button type="button" class="pv-link" data-action="legal:privacy">《隐私协议》</button>帮助您了解我们收集、使用、存储和共享个人信息的情况，特别是我们所采集的个人信息类型与用途的对应关系。此外，您还能了解到您所享有的相关权利及实现途径。如您同意，请点击下方按钮开始接受我们的服务。</p>
+        <div class="pv-actions">
+          <button type="button" class="pv-agree" data-action="privacy-agree">同意并进入</button>
+          <button type="button" class="pv-decline" data-action="privacy-decline">不同意</button>
+        </div>
       </div>
     </div>`;
   }
@@ -4091,8 +4173,9 @@
        照设计图只有一枚返回箭头、页尾也没有返回按钮）、       「问题反馈」页（2026-10-04 起整页铺满，
        设计图里没有底部 Tab）、「关于 LoveCo」页（2026-10-04 晚些新增，同设计图没有底部 Tab）
        与两张登录独立页面（「手机号登录」/「一键登录」，
-       2026-09-29 起不再是覆盖层）都没有底部 Tab */
-    if(state.appScreen==='kb-guide'||state.appScreen==='onboard'||state.appScreen==='purchase2-copy'||state.appScreen==='cancel-account'||state.appScreen==='legal'||state.appScreen==='feedback'||state.appScreen==='about'||state.appScreen==='login'||state.appScreen==='login-one-tap'||state.appScreen==='messages'||state.appScreen==='app-ai'||state.appScreen==='photo-access')return '';
+       2026-09-29 起不再是覆盖层）都没有底部 Tab；「首启隐私页」（privacy，2026-11-27 需求）
+       是冷启动的第一站、整页铺满，同样没有底部 Tab */
+    if(state.appScreen==='kb-guide'||state.appScreen==='onboard'||state.appScreen==='purchase2-copy'||state.appScreen==='cancel-account'||state.appScreen==='legal'||state.appScreen==='feedback'||state.appScreen==='about'||state.appScreen==='login'||state.appScreen==='login-one-tap'||state.appScreen==='messages'||state.appScreen==='app-ai'||state.appScreen==='photo-access'||state.appScreen==='privacy')return '';
     const glyph = window.LoveCoSystemGlyphs;
     const active = APP_TAB_OF[state.appScreen] || '';
     return `<nav class="app-nav" role="tablist">${APP_TABS.map(([id,label,g])=>`<button data-action="app-tab:${id}" class="${active===id?'active':''}" aria-selected="${active===id}" role="tab">${glyph[g]}${label}</button>`).join('')}</nav>`;
@@ -4113,6 +4196,9 @@
     if(s==='home')return appHomePage();
     /* 「消息」（2026-10-05 需求）：从首页右上角信封图标进的整页（appMessagesPage，无底部 Tab） */
     if(s==='messages')return appMessagesPage();
+    /* 「首启隐私页」（2026-11-27 需求）：冷启动进主 App 的第一站（appPrivacyPage，深蓝紫整页、
+       无底部 Tab）—— 没同意过协议就停在它上面，同意后 appEntryCheck 继续走状态检查链 */
+    if(s==='privacy')return appPrivacyPage();
     /* 「允许访问照片」（2026-10-20 需求）：首启引导里「键盘使用引导（演示）」收场后的
        相册权限站（appPhotoAccessPage，紫蓝整页 + 底部 iOS 授权框，无底部 Tab） */
     if(s==='photo-access')return appPhotoAccessPage();
@@ -4180,6 +4266,8 @@
       : (state.appScreen==='messages') ? ' guide-msg'
       /* 「允许访问照片」页（2026-10-20 需求）：紫蓝整页，状态栏连着转蓝白字（.guide-photos，theme.css） */
       : (state.appScreen==='photo-access') ? ' guide-photos'
+      /* 「首启隐私页」（2026-11-27 需求）：深蓝紫整页（#586FF9），状态栏连着转蓝白字（.guide-privacy） */
+      : (state.appScreen==='privacy') ? ' guide-privacy'
       /* 「问AI」页整页浅色（2026-10-06 需求）：状态栏连着一起转 #F4F1F8 浅紫灰（.guide-ai，theme.css），
          app-main 由它清零边距、改内部滚动（聊天记录自己滚，键盘贴底） */
       : (state.appScreen==='app-ai') ? ' guide-ai'
@@ -4509,7 +4597,7 @@
        不是主 App 专属的流程）：打开即把设备摆回新机并让主 App 落「开启键盘」引导页，
        见 firstLaunchReset；checked 由 state.firstLaunch 推导，走完整个首启链路落首页时
        自动复位成关（见 clearFirstLaunch）。**2026-10-06 晚些需求：这一行排在本组第一位**。 */
-    const firstLaunchSwitch=`<div class="control-line"><label for="mock-first-launch" title="打开 = 把设备摆回「刚装上 App、第一次打开」：除「蜂窝网络」外的设备权限与仿真开关全部复位（「已设置性别」一并回「关」、相册访问权限回「关闭」），主 App 随即整页落「开启键盘」引导页">首启引导</label><input id="mock-first-launch" class="switch" type="checkbox" ${state.firstLaunch?'checked':''}></div>`;
+    const firstLaunchSwitch=`<div class="control-line"><label for="mock-first-launch" title="打开 = 把设备摆回「刚装上 App、第一次打开」：除「蜂窝网络」外的设备权限与仿真开关全部复位（「已设置性别」一并回「关」、相册访问权限回「关闭」、隐私协议同意标记一并清掉），主 App 随即整页落「首启隐私页」，同意后才是「开启键盘」引导页">首启引导</label><input id="mock-first-launch" class="switch" type="checkbox" ${state.firstLaunch?'checked':''}></div>`;
     /* 「会员状态」四档下拉（2026-10-06 由「永久会员」开关改来，两形态共用）：
        整台设备的会员身份一次摆好，选中档由 memberTier() 从会员态反推 */
     const memberRow=`
@@ -5395,6 +5483,9 @@
        性别 / 出生日期那两页（性别那一步不可跳过，见 finishKbLogin / onboardGenderPage）；
        走完由 finishOnboarding 再置成开 —— 所以首启正常结束时这颗开关一定是开的。 */
     state.genderSet = false;
+    /* 首启隐私页也回到「没同意过」（2026-11-27 需求）：新机冷启动的第一站就是它，
+       同意后才往下走键盘引导 → 登录 → 资料引导 —— 这一轮首启照真实冷启动的样子重放 */
+    state.privacyAccepted = false;
     /* 主 App 侧的弹层 / 一次性标记一并复位（见上面 ② 的注释）—— 待弹的那 1 秒定时器也撤掉
        （这一轮是一次新的「打开 App」，走完引导落到首页时由 launchPaywall 重新排） */
     /* 「限时价格」悬浮卡也一并收摊（新设备不该带着上一轮的 3 分钟资格） */
@@ -5404,7 +5495,8 @@
     state.firstLaunchOffer = false;
     clearLaunchPaywallTimer();
     persist();
-    /* ③ 主 App：从头跑一遍进入检查 —— 键盘没启用，整页落「开启键盘」引导页 */
+    /* ③ 主 App：从头跑一遍进入检查 —— 先整页落「首启隐私页」（同意标记刚被复位），
+       同意后键盘没启用才整页落「开启键盘」引导页 */
     state.docPage = null;
     appEntryCheck();
   }
@@ -5440,12 +5532,18 @@
      2026-09-28 按需求去掉「正在检查网络…」整页（连同那圈转动画）—— 进入主 App 不再先发仿真
      网络请求查联网状态，直接按状态检查链（见 appEntryGuards）走一遍：键盘权限 → 完全访问权限 →
      登录状态，哪一环没过就停在对应的引导上，都通过才落首页。
+     **2026-11-27 需求**：在这一整条链之前先插「首启隐私页」—— 没同意过协议
+     （state.privacyAccepted 为 false）就整页停 `privacy`，同意后落库再回到这里续跑。
      引导页算「主 App 自己的整页」，落在 appScreen='kb-guide' 上（无底部 Tab）。 */
   function appEntryCheck() {
     state.appView='app'; state.appScreen='home'; state.modal='home'; state.kbGuidePage='';
     /* 这一次是「重新进入主 App」（启动 / 切形态 / 重开首启）：上一次引导链路若中断在这儿，
        演示待演标记不跟着走（首启链路自己从 firstLaunchReset 起步，不经过这里） */
     state.guideDemoPending = false;
+    /* 首启隐私页（2026-11-27 需求）：这台设备还没同意过协议就整页停在这一页，排在状态检查链
+       之前 —— 点「同意并进入」落库后再调回本函数续跑（见 privacy-agree）；这是冷启动唯一会
+       先于键盘权限检查的一站 */
+    if(!state.privacyAccepted){ state.appScreen='privacy'; state.modal='privacy'; render(); return; }
     if(appEntryGuards())return;
     /* 打开 App 的自动付费墙（见 launchPaywall）：检查链都过了、真要落首页时才排那次弹出
        （等 1 秒从底部滑入，见 LAUNCH_PAYWALL_DELAY_MS）；照旧把首页渲染出来 */
@@ -7116,6 +7214,11 @@
       if(text.length<5){$('#feedback-text')?.focus({preventScroll:true});return;}
       return runMutation('/v1/feedback',{type:state.feedbackType,text,contact},()=>openAppScreen('account'));
     }
+    /* 首启隐私页（2026-11-27 需求）：「同意并进入」= 落库同意标记后回到进入检查里续跑
+       （状态检查链从第一环开始，见 appEntryCheck）；「不同意」在原型里没有「退出 App」这个动作，
+       留在本页并浮一记轻提示 —— 不会把页面解散、也不会记成同意 */
+    if(name==='privacy-agree'){ state.privacyAccepted=true; persist(); return appEntryCheck(); }
+    if(name==='privacy-decline')return showToast('不同意将无法使用 LoveCo');
     /* 协议名 → 协议正文整页（「我的」四条直链 / 注销页《账号注销协议》/ 登录页与购买页协议行，
        见 openAppLegal；2026-10-04 需求前它打开的是覆盖层。原「关于 LoveCo」页的协议卡
        2026-10-06 需求已整块删除，不再是入口之一） */
@@ -7480,8 +7583,9 @@
          「切换到 LoveCo 键盘」页上的键盘选择器是这一页自己的浮层，Esc 先把这一层收掉 */
       if(state.appView==='app'&&state.appScreen==='kb-guide'){if(state.kbSwitchPicker){state.kbSwitchPicker=false;render();}return;}
       /* 「允许访问照片」页（2026-10-20 需求）：页底是一张系统授权框，只能三选一 —— Esc 不给出口
-         （不落到下面 state.modal 那条兜底，否则会被当成关页面跳去「我的」/ 首页） */
-      if(state.appView==='app'&&state.appScreen==='photo-access')return;
+         （不落到下面 state.modal 那条兜底，否则会被当成关页面跳去「我的」/ 首页）；
+         「首启隐私页」（2026-11-27 需求）同理：同意 / 不同意才是出口，Esc 不关页面 */
+      if(state.appView==='app'&&(state.appScreen==='photo-access'||state.appScreen==='privacy'))return;
       if(state.iosPaySheet){closeIosPaySheet();render();return;}
       /* 「永久会员立减优惠」挽留弹窗（state.pu2Offer，2026-10-06 需求）：它是最上层的一层
          （挂在购买页出口上）—— Esc = 弹窗右上角那枚 x：放弃优惠 + 一并退出购买页
